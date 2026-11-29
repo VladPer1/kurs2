@@ -215,43 +215,64 @@ export class EnrollmentController {
   static async cancel(req: AuthenticatedRequest, res: Response): Promise<void> {
     const { id } = req.params;
     const userId = req.user?.userId;
-
-    const enrollment = await Enrollment.findByPk(id, {
-      include: [{ model: Course, as: 'course' }],
-    });
-
-    if (!enrollment) {
-      res.status(404).json({
-        success: false,
-        error: { code: 'ENROLLMENT_NOT_FOUND', message: 'Запись не найдена.' },
-      });
-      return;
-    }
-
-    // Must be own enrollment or user with permission courses:delete / users:manage_roles
-    const canCancelAnyEnrollment = req.user?.permissions?.includes('courses:delete') || req.user?.permissions?.includes('users:manage_roles');
-    if (!canCancelAnyEnrollment && enrollment.user_id !== userId) {
-      res.status(403).json({
-        success: false,
-        error: { code: 'FORBIDDEN', message: 'Вы можете отменять только свои записи.' },
-      });
-      return;
-    }
-
-    if (enrollment.status === 'cancelled') {
-      res.status(400).json({
-        success: false,
-        error: { code: 'ALREADY_CANCELLED', message: 'Запись уже была отменена ранее.' },
-      });
-      return;
-    }
+    const canCancelAnyEnrollment =
+      req.user?.permissions?.includes('courses:delete') ||
+      req.user?.permissions?.includes('users:manage_roles');
 
     const t = await sequelize.transaction();
     try {
+      const enrollment = await Enrollment.findByPk(id, {
+        transaction: t,
+        lock: t.LOCK.UPDATE,
+      });
+
+      if (!enrollment) {
+        await t.rollback();
+        res.status(404).json({
+          success: false,
+          error: { code: 'ENROLLMENT_NOT_FOUND', message: 'Запись не найдена.' },
+        });
+        return;
+      }
+
+      if (!canCancelAnyEnrollment && enrollment.user_id !== userId) {
+        await t.rollback();
+        res.status(403).json({
+          success: false,
+          error: { code: 'FORBIDDEN', message: 'Вы можете отменять только свои записи.' },
+        });
+        return;
+      }
+
+      if (enrollment.status === 'cancelled') {
+        await t.rollback();
+        res.status(400).json({
+          success: false,
+          error: { code: 'ALREADY_CANCELLED', message: 'Запись уже была отменена ранее.' },
+        });
+        return;
+      }
+
+      const course = await Course.findByPk(enrollment.course_id, {
+        transaction: t,
+        lock: t.LOCK.UPDATE,
+      });
+
+      const wasPaid = enrollment.status === 'confirmed';
+      if (wasPaid && course?.start_date && new Date(course.start_date) <= new Date()) {
+        await t.rollback();
+        res.status(400).json({
+          success: false,
+          error: {
+            code: 'COURSE_ALREADY_STARTED',
+            message: 'Нельзя отменить оплаченную запись после начала курса.',
+          },
+        });
+        return;
+      }
+
       await enrollment.update({ status: 'cancelled' }, { transaction: t });
 
-      // Return seat to available seats
-      const course = await Course.findByPk(enrollment.course_id);
       if (course) {
         await course.increment('available_seats', { by: 1, transaction: t });
       }
@@ -260,7 +281,10 @@ export class EnrollmentController {
 
       res.status(200).json({
         success: true,
-        message: 'Запись на курс успешно отменена. Зарезервированное место освобождено.',
+        refund_initiated: wasPaid,
+        message: wasPaid
+          ? 'Запись на курс отменена. Возврат средств инициирован — срок зачисления зависит от вашего банка (обычно 3–10 рабочих дней).'
+          : 'Запись на курс успешно отменена. Зарезервированное место освобождено.',
       });
     } catch (err: any) {
       await t.rollback();
