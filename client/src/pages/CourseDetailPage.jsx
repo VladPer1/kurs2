@@ -1,15 +1,18 @@
 import React, { useState, useEffect } from "react";
+import { useParams, useNavigate } from "react-router-dom";
 import { getCourseById, getCourseReviews, createReview, deleteReview } from "../api/courses.api";
 import { enrollCourse } from "../api/enrollments.api";
 import { useAuth } from "../context/AuthContext";
-import { getErrorMessage, formatPrice, formatDate } from "../utils/formatters";
+import { getErrorMessage, formatPrice } from "../utils/formatters";
 import Spinner from "../components/ui/Spinner";
 import ErrorAlert from "../components/ui/ErrorAlert";
 import toast from "react-hot-toast";
-import { Calendar, User, BookOpen, Clock, Star, ArrowLeft, MessageSquare, Trash2 } from "lucide-react";
+import { Star, ArrowLeft, Trash2, Edit2 } from "lucide-react";
 
-export default function CourseDetailPage({ courseId, onBack }) {
-  const { user, hasRole } = useAuth();
+export default function CourseDetailPage() {
+  const { id: courseId } = useParams();
+  const navigate = useNavigate();
+  const { user, hasRole, hasPermission } = useAuth();
   const [course, setCourse] = useState(null);
   const [reviews, setReviews] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -19,7 +22,9 @@ export default function CourseDetailPage({ courseId, onBack }) {
   const [newComment, setNewComment] = useState("");
   const [submittingReview, setSubmittingReview] = useState(false);
 
+  const canManage = hasPermission("courses:update") || hasRole("admin") || hasRole("instructor");
   const isStudent = hasRole("student") || (!hasRole("admin") && !hasRole("instructor"));
+  const handleBack = () => navigate("/");
 
   useEffect(() => {
     if (!courseId) return;
@@ -83,17 +88,24 @@ export default function CourseDetailPage({ courseId, onBack }) {
   };
 
   if (loading) return <div className="py-16"><Spinner text="Загрузка курса..." /></div>;
-  if (error || !course) return <div className="space-y-4 py-8"><button onClick={onBack} className="text-slate-400 hover:text-white"><ArrowLeft className="w-4 h-4" /> Назад</button><ErrorAlert message={error || "Не найден"} /></div>;
+  if (error || !course) return <div className="space-y-4 py-8"><button onClick={handleBack} className="inline-flex items-center gap-2 text-slate-400 hover:text-white"><ArrowLeft className="w-4 h-4" /> Назад</button><ErrorAlert message={error || "Не найден"} /></div>;
 
-  const instructorName = course.instructor?.user?.full_name || "Эксперт";
   const isDisabled = course.status !== "published" || (course.available_seats !== undefined && course.available_seats <= 0);
 
   return (
     <div className="space-y-8 pb-12">
-      <div>
-        <button onClick={onBack} className="inline-flex items-center gap-2 px-4 py-2 bg-slate-900 border border-slate-800 text-slate-300 rounded-xl text-sm font-medium hover:bg-slate-800 hover:text-white">
+      <div className="flex items-center justify-between gap-4">
+        <button onClick={handleBack} className="inline-flex items-center gap-2 px-4 py-2 bg-slate-900 border border-slate-800 text-slate-300 rounded-xl text-sm font-medium hover:bg-slate-800 hover:text-white">
           <ArrowLeft className="w-4 h-4" /> Назад в каталог
         </button>
+        {canManage && (
+          <button
+            onClick={() => navigate(`/courses/${courseId}/edit`)}
+            className="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-sm font-medium transition-colors"
+          >
+            <Edit2 className="w-4 h-4" /> Редактировать курс
+          </button>
+        )}
       </div>
       <div className="bg-slate-900 border border-slate-800 rounded-3xl p-8 shadow-2xl">
         <h1 className="text-3xl font-extrabold text-white mb-3">{course.title}</h1>

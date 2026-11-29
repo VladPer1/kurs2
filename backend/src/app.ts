@@ -52,9 +52,13 @@ export function createExpressApp(): express.Application {
   );
 
   // 2. CORS configuration
+  const corsOrigin =
+    typeof ENV.CORS_ORIGIN === "string" && ENV.CORS_ORIGIN.trim() !== ""
+      ? ENV.CORS_ORIGIN.split(",").map((o) => o.trim())
+      : true;
   app.use(
     cors({
-      origin: true,
+      origin: corsOrigin,
       credentials: true,
     }),
   );

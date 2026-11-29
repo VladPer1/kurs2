@@ -42,6 +42,7 @@
     "sqlite3": "^6.0.1",
     "swagger-jsdoc": "^6.3.0",
     "swagger-ui-express": "^5.0.1",
+    "tsx": "^4.21.0",
     "uuid": "^14.0.2",
     "vite": "^8.3.0"
   },
@@ -60,7 +61,6 @@
     "@types/uuid": "^11.0.0",
     "autoprefixer": "^10.4.21",
     "tailwindcss": "^4.3.3",
-    "tsx": "^4.21.0",
     "typescript": "^7.0.2"
   }
 }
