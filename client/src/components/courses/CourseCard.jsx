@@ -17,7 +17,7 @@ const GRADIENTS = [
   "from-amber-500 via-orange-600 to-rose-500",
 ];
 
-export default function CourseCard({
+function CourseCard({
   onViewDetails,
   course,
   canManage,
@@ -205,3 +205,5 @@ export default function CourseCard({
     </div>
   );
 }
+
+export default React.memo(CourseCard);

@@ -1,12 +1,14 @@
-import React, { useState } from 'react';
+import React, { Suspense, lazy, useState } from 'react';
 import { AuthProvider } from './context/AuthContext';
 import { Toaster } from 'react-hot-toast';
 import Navbar from './components/layout/Navbar';
-import AuthForm from './components/auth/AuthForm';
-import CatalogPage from './pages/CatalogPage';
-import CabinetPage from './pages/CabinetPage';
-import AdminPage from './pages/AdminPage';
-import CourseDetailPage from './pages/CourseDetailPage';
+import Spinner from './components/ui/Spinner';
+
+const AuthForm = lazy(() => import('./components/auth/AuthForm'));
+const CatalogPage = lazy(() => import('./pages/CatalogPage'));
+const CabinetPage = lazy(() => import('./pages/CabinetPage'));
+const AdminPage = lazy(() => import('./pages/AdminPage'));
+const CourseDetailPage = lazy(() => import('./pages/CourseDetailPage'));
 
 function MainContent() {
   const [activePage, setActivePage] = useState('catalog');
@@ -43,7 +45,9 @@ function MainContent() {
         setActivePage(page);
       }} />
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {renderPage()}
+        <Suspense fallback={<div className="py-16"><Spinner text="Загрузка страницы..." /></div>}>
+          {renderPage()}
+        </Suspense>
       </main>
     </div>
   );
@@ -66,6 +70,3 @@ export default function App() {
     </AuthProvider>
   );
 }
-
-
-

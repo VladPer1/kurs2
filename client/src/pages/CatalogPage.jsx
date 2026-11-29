@@ -137,9 +137,13 @@ export default function CatalogPage({ onSelectCourse }) {
   // Optimistic Delete
   const [courseToDelete, setCourseToDelete] = useState(null);
 
-  const handleDeleteCourse = async (courseId) => {
+  const handleEditClick = useCallback((course) => {
+    setEditingCourse(course);
+  }, []);
+
+  const handleDeleteCourse = useCallback((courseId) => {
     setCourseToDelete(courseId);
-  };
+  }, []);
 
   const confirmDeleteCourse = async () => {
     const courseId = courseToDelete;
@@ -159,7 +163,7 @@ export default function CatalogPage({ onSelectCourse }) {
   };
 
   // Student Enrollment
-  const handleEnroll = async (courseId) => {
+  const handleEnroll = useCallback(async (courseId) => {
     try {
       await enrollCourse(courseId);
       toast.success('Вы успешно записались на курс!');
@@ -168,10 +172,10 @@ export default function CatalogPage({ onSelectCourse }) {
     } catch (err) {
       toast.error(`Ошибка при записи: ${getErrorMessage(err)}`);
     }
-  };
+  }, [fetchCourses]);
 
   // View Course Students (for Instructor / Admin)
-  const handleViewStudents = async (courseId) => {
+  const handleViewStudents = useCallback(async (courseId) => {
     setStudentsModalCourseId(courseId);
     setStudentsLoading(true);
     setStudentsError(null);
@@ -184,7 +188,7 @@ export default function CatalogPage({ onSelectCourse }) {
     } finally {
       setStudentsLoading(false);
     }
-  };
+  }, []);
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 py-8 px-4 sm:px-6 lg:px-8">
       <div className="max-w-7xl mx-auto">
@@ -225,7 +229,7 @@ export default function CatalogPage({ onSelectCourse }) {
                   course={course}
                   canManage={canManageCourses}
                   isStudent={isStudent}
-                  onEdit={(c) => setEditingCourse(c)}
+                  onEdit={handleEditClick}
                   onDelete={handleDeleteCourse}
                   onEnroll={handleEnroll}
                   onViewStudents={handleViewStudents}

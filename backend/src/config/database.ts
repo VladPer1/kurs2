@@ -9,11 +9,15 @@ let sequelize: Sequelize;
 
 if (ENV.DATABASE_URL && ENV.DATABASE_URL.startsWith('postgres')) {
   logger.info('Connecting to external PostgreSQL database via DATABASE_URL');
+  const useSsl =
+    process.env.DB_SSL === 'true' ||
+    ENV.DATABASE_URL.includes('rlwy.net') ||
+    ENV.DATABASE_URL.includes('railway.app');
   sequelize = new Sequelize(ENV.DATABASE_URL, {
     dialect: 'postgres',
     logging: false,
     dialectOptions: {
-      ssl: process.env.DB_SSL === 'true' ? { require: true, rejectUnauthorized: false } : false,
+      ssl: useSsl ? { require: true, rejectUnauthorized: false } : false,
     },
     define: {
       underscored: true,
