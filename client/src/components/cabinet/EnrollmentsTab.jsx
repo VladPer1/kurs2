@@ -15,9 +15,11 @@ export default function EnrollmentsTab() {
   const [actionLoading, setActionLoading] = useState(false);
   const [paymentEnrollment, setPaymentEnrollment] = useState(null);
 
-  const loadData = async () => {
+  const loadData = async (silent = false) => {
     try {
-      setLoading(true);
+      if (!silent) {
+        setLoading(true);
+      }
       setError(null);
       const [enrollRes, cardsRes] = await Promise.all([
         getMyEnrollments(),
@@ -30,7 +32,9 @@ export default function EnrollmentsTab() {
     } catch (err) {
       setError(getErrorMessage(err));
     } finally {
-      setLoading(false);
+      if (!silent) {
+        setLoading(false);
+      }
     }
   };
 
@@ -143,7 +147,7 @@ export default function EnrollmentsTab() {
         enrollment={paymentEnrollment}
         cards={cards}
         onClose={() => setPaymentEnrollment(null)}
-        onSuccess={loadData}
+        onSuccess={() => loadData(true)}
       />
     </div>
   );
