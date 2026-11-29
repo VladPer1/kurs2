@@ -17,6 +17,9 @@ class MailService {
       host: ENV.SMTP_HOST,
       port: ENV.SMTP_PORT,
       secure: ENV.SMTP_SECURE,
+      connectionTimeout: 4000,
+      greetingTimeout: 4000,
+      socketTimeout: 5000,
       auth: {
         user: ENV.SMTP_USER,
         pass: ENV.SMTP_PASS,

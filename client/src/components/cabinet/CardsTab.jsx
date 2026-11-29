@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import toast from 'react-hot-toast';
 import { getCards, addCard, deleteCard } from '../../api/payments.api';
 import { getErrorMessage } from '../../utils/formatters';
+import { formatCardNumberInput, validateCardFields } from '../../utils/cardUtils';
 import ConfirmModal from '../ui/ConfirmModal';
 
 export default function CardsTab() {
@@ -38,11 +39,32 @@ export default function CardsTab() {
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
+    if (name === 'card_number') {
+      setForm((prev) => ({ ...prev, card_number: formatCardNumberInput(value) }));
+      return;
+    }
+    if (name === 'card_holder') {
+      setForm((prev) => ({ ...prev, card_holder: value.toUpperCase() }));
+      return;
+    }
     setForm((prev) => ({ ...prev, [name]: type === 'checkbox' ? checked : value }));
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    const validationError = validateCardFields({
+      cardNumber: form.card_number,
+      cardHolder: form.card_holder,
+      expMonth: form.exp_month,
+      expYear: form.exp_year,
+      cvv: form.cvv,
+    });
+    if (validationError) {
+      setError(validationError);
+      toast.error(validationError);
+      return;
+    }
+
     try {
       setSubmitting(true);
       setError(null);
@@ -50,6 +72,7 @@ export default function CardsTab() {
       await addCard({
         ...form,
         card_number: form.card_number.replace(/\s+/g, ''),
+        card_holder: form.card_holder.trim().toUpperCase(),
         exp_month: Number(form.exp_month),
         exp_year: Number(form.exp_year),
       });

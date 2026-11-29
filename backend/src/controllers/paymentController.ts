@@ -5,6 +5,7 @@ import { AuthenticatedRequest } from '../middleware/authJwt.js';
 import { sequelize } from '../config/database.js';
 import { mailService } from '../services/mailService.js';
 import { logger } from '../config/logger.js';
+import { ENV } from '../config/env.js';
 
 export class PaymentController {
   // CheckoutPayment Godoc
@@ -107,19 +108,23 @@ export class PaymentController {
 
       await t.commit();
 
-      let receiptSent = false;
-      try {
-        const user = await User.findByPk(userId, { attributes: ['email'] });
-        if (user?.email) {
-          receiptSent = await mailService.sendPaymentReceipt(user.email, {
-            transaction_ref: payment.transaction_ref,
-            courseTitle: enrollment.course.title,
-            amount: payment.amount,
-            paymentDate: payment.paid_at || new Date(),
+      const hasSmtpConfigured = Boolean(ENV.SMTP_USER && ENV.SMTP_PASS);
+      if (hasSmtpConfigured) {
+        User.findByPk(userId, { attributes: ['email'] })
+          .then((user) => {
+            if (user?.email) {
+              return mailService.sendPaymentReceipt(user.email, {
+                transaction_ref: payment.transaction_ref,
+                courseTitle: enrollment.course.title,
+                amount: payment.amount,
+                paymentDate: payment.paid_at || new Date(),
+              });
+            }
+            return false;
+          })
+          .catch((mailErr) => {
+            logger.warn('Failed to send payment receipt email:', mailErr);
           });
-        }
-      } catch (mailErr) {
-        logger.warn('Failed to send payment receipt email:', mailErr);
       }
 
       res.status(200).json({
@@ -131,7 +136,7 @@ export class PaymentController {
           amount: payment.amount,
           status: payment.status,
           paid_at: payment.paid_at,
-          receipt_sent: receiptSent,
+          receipt_sent: hasSmtpConfigured,
           course: {
             id: enrollment.course.id,
             title: enrollment.course.title,

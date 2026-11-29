@@ -189,10 +189,14 @@ export function validateCardAdd(req: Request, res: Response, next: NextFunction)
     errors.push('Месяц окончания (exp_month) должен быть от 1 до 12.');
   }
 
-  const currentYear = new Date().getFullYear();
+  const now = new Date();
+  const currentYear = now.getFullYear();
+  const currentMonth = now.getMonth() + 1;
   const year = parseInt(exp_year, 10);
   if (isNaN(year) || year < currentYear || year > currentYear + 20) {
-    errors.push(`Год окончания (exp_year) должен быть не ранее ${currentYear}.`);
+    errors.push(`Год окончания (exp_year) должен быть от ${currentYear} до ${currentYear + 20}.`);
+  } else if (!isNaN(month) && year === currentYear && month < currentMonth) {
+    errors.push('Срок действия карты уже истёк.');
   }
 
   const rawCvv = cvv || aliasCvv;
