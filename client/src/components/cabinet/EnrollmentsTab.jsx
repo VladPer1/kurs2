@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import toast from 'react-hot-toast';
 import { getMyEnrollments, cancelEnrollment } from '../../api/enrollments.api';
-import { getCards, checkoutPayment } from '../../api/payments.api';
+import { getCards } from '../../api/payments.api';
 import { formatPrice, formatDate, getErrorMessage } from '../../utils/formatters';
 import ConfirmModal from '../ui/ConfirmModal';
+import PaymentModal from './PaymentModal';
 
 export default function EnrollmentsTab() {
   const [enrollments, setEnrollments] = useState([]);
@@ -11,8 +12,8 @@ export default function EnrollmentsTab() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [success, setSuccess] = useState(null);
-  const [selectedCards, setSelectedCards] = useState({});
   const [actionLoading, setActionLoading] = useState(false);
+  const [paymentEnrollment, setPaymentEnrollment] = useState(null);
 
   const loadData = async () => {
     try {
@@ -26,15 +27,6 @@ export default function EnrollmentsTab() {
       const crds = Array.isArray(cardsRes) ? cardsRes : cardsRes?.data || [];
       setEnrollments(enrs);
       setCards(crds);
-
-      const initialSelected = {};
-      enrs.forEach((enr) => {
-        if (enr.status === 'pending_payment' && crds.length > 0) {
-          const defaultCard = crds.find((c) => c.is_default) || crds[0];
-          initialSelected[enr.id] = defaultCard.id;
-        }
-      });
-      setSelectedCards((prev) => ({ ...initialSelected, ...prev }));
     } catch (err) {
       setError(getErrorMessage(err));
     } finally {
@@ -45,32 +37,6 @@ export default function EnrollmentsTab() {
   useEffect(() => {
     loadData();
   }, []);
-
-  const handleCardChange = (enrollmentId, cardId) => {
-    setSelectedCards((prev) => ({ ...prev, [enrollmentId]: cardId }));
-  };
-
-  const handleCheckout = async (enrollmentId) => {
-    const cardId = selectedCards[enrollmentId];
-    if (!cardId) {
-      toast.error('Выберите банковскую карту для оплаты');
-      return;
-    }
-    try {
-      setActionLoading(true);
-      setError(null);
-      setSuccess(null);
-      await checkoutPayment(enrollmentId, cardId);
-      toast.success('Оплата прошла успешно!');
-      await loadData();
-    } catch (err) {
-      const errMsg = getErrorMessage(err);
-      setError(errMsg);
-      toast.error(errMsg);
-    } finally {
-      setActionLoading(false);
-    }
-  };
 
   const [enrollmentToCancel, setEnrollmentToCancel] = useState(null);
 
@@ -143,22 +109,9 @@ export default function EnrollmentsTab() {
 
                 {isPending && (
                   <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
-                    <select
-                      value={selectedCards[enr.id] || ''}
-                      onChange={(e) => handleCardChange(enr.id, e.target.value)}
-                      className="px-3 py-2 bg-slate-800 border border-slate-700 rounded text-white text-sm focus:outline-none focus:border-indigo-500"
-                    >
-                      <option value="" disabled>Выберите карту</option>
-                      {cards.map((card) => (
-                        <option key={card.id} value={card.id}>
-                          •••• {card.last4} ({card.card_holder})
-                        </option>
-                      ))}
-                    </select>
-
                     <button
-                      onClick={() => handleCheckout(enr.id)}
-                      disabled={actionLoading || cards.length === 0}
+                      onClick={() => setPaymentEnrollment(enr)}
+                      disabled={actionLoading}
                       className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-sm rounded font-medium transition-colors"
                     >
                       Оплатить
@@ -184,6 +137,13 @@ export default function EnrollmentsTab() {
         message="Вы уверены, что хотите отменить запись?"
         onConfirm={confirmCancelEnrollment}
         onCancel={() => setEnrollmentToCancel(null)}
+      />
+      <PaymentModal
+        isOpen={paymentEnrollment !== null}
+        enrollment={paymentEnrollment}
+        cards={cards}
+        onClose={() => setPaymentEnrollment(null)}
+        onSuccess={loadData}
       />
     </div>
   );

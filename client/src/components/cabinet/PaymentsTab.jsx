@@ -1,11 +1,14 @@
 import React, { useState, useEffect } from 'react';
+import { FileText } from 'lucide-react';
 import { getMyPayments } from '../../api/payments.api';
 import { formatPrice, formatDate, getErrorMessage } from '../../utils/formatters';
+import ReceiptModal from './ReceiptModal';
 
 export default function PaymentsTab() {
   const [payments, setPayments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [selectedReceipt, setSelectedReceipt] = useState(null);
 
   const loadPayments = async () => {
     try {
@@ -50,6 +53,7 @@ export default function PaymentsTab() {
                   <th className="p-4 font-semibold">Сумма</th>
                   <th className="p-4 font-semibold">Статус</th>
                   <th className="p-4 font-semibold">Дата</th>
+                  <th className="p-4 font-semibold text-right">Чек</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800 text-sm text-slate-300">
@@ -77,6 +81,26 @@ export default function PaymentsTab() {
                         </span>
                       </td>
                       <td className="p-4 text-slate-400 text-xs">{paidAtFormatted}</td>
+                      <td className="p-4 text-right">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setSelectedReceipt({
+                              transaction_ref: ref,
+                              courseTitle,
+                              amount: payment.amount,
+                              paidAt: payment.paid_at || payment.createdAt || payment.created_at,
+                              cardLast4: payment.payment_method?.last4,
+                              cardHolder: payment.payment_method?.card_holder,
+                              status,
+                            })
+                          }
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-xs font-medium transition-colors"
+                        >
+                          <FileText className="w-3.5 h-3.5 text-indigo-400" />
+                          Чек
+                        </button>
+                      </td>
                     </tr>
                   );
                 })}
@@ -85,6 +109,11 @@ export default function PaymentsTab() {
           </div>
         </div>
       )}
+      <ReceiptModal
+        isOpen={selectedReceipt !== null}
+        receipt={selectedReceipt}
+        onClose={() => setSelectedReceipt(null)}
+      />
     </div>
   );
 }

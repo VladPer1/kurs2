@@ -3,6 +3,8 @@ import { v4 as uuidv4 } from 'uuid';
 import { Payment, Enrollment, Course, PaymentMethod, User } from '../models/index.js';
 import { AuthenticatedRequest } from '../middleware/authJwt.js';
 import { sequelize } from '../config/database.js';
+import { mailService } from '../services/mailService.js';
+import { logger } from '../config/logger.js';
 
 export class PaymentController {
   // CheckoutPayment Godoc
@@ -105,6 +107,21 @@ export class PaymentController {
 
       await t.commit();
 
+      let receiptSent = false;
+      try {
+        const user = await User.findByPk(userId, { attributes: ['email'] });
+        if (user?.email) {
+          receiptSent = await mailService.sendPaymentReceipt(user.email, {
+            transaction_ref: payment.transaction_ref,
+            courseTitle: enrollment.course.title,
+            amount: payment.amount,
+            paymentDate: payment.paid_at || new Date(),
+          });
+        }
+      } catch (mailErr) {
+        logger.warn('Failed to send payment receipt email:', mailErr);
+      }
+
       res.status(200).json({
         success: true,
         message: 'Оплата успешно завершена! Доступ к курсу активирован.',
@@ -114,6 +131,7 @@ export class PaymentController {
           amount: payment.amount,
           status: payment.status,
           paid_at: payment.paid_at,
+          receipt_sent: receiptSent,
           course: {
             id: enrollment.course.id,
             title: enrollment.course.title,
