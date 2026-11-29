@@ -30,9 +30,9 @@ export default function ReceiptModal({ isOpen, receipt, onClose }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4 animate-fadeIn">
-      <div className="w-full max-w-md bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl overflow-hidden text-slate-100">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-800 bg-slate-950/50">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4 overflow-y-auto animate-fadeIn">
+      <div className="w-full max-w-md max-h-[90vh] my-auto flex flex-col bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl overflow-hidden text-slate-100">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-800 bg-slate-950/50 shrink-0">
           <div className="flex items-center gap-2 text-white font-semibold">
             <FileText className="w-5 h-5 text-indigo-400" />
             <span>Электронный чек</span>
@@ -47,7 +47,7 @@ export default function ReceiptModal({ isOpen, receipt, onClose }) {
           </button>
         </div>
 
-        <div className="p-6 space-y-5">
+        <div className="p-6 space-y-5 overflow-y-auto flex-1 min-h-0">
           <div className="flex flex-col items-center text-center space-y-2 pb-4 border-b border-dashed border-slate-700">
             <div className="w-12 h-12 rounded-full bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center">
               <CheckCircle2 className="w-7 h-7 text-emerald-400" />

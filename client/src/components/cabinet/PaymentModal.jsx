@@ -41,25 +41,25 @@ export default function PaymentModal({ isOpen, enrollment, cards = [], onClose, 
   const [showReceipt, setShowReceipt] = useState(false);
 
   useEffect(() => {
-    if (isOpen) {
-      setStep('method');
-      setError(null);
-      setSavedCvv('');
-      setSmsCode('');
-      setPaymentResult(null);
-      setShowReceipt(false);
-      setNewCard({ card_number: '', card_holder: '', expiry: '', cvv: '' });
+    if (!isOpen) return;
+    setStep('method');
+    setError(null);
+    setSavedCvv('');
+    setSmsCode('');
+    setPaymentResult(null);
+    setShowReceipt(false);
+    setNewCard({ card_number: '', card_holder: '', expiry: '', cvv: '' });
 
-      if (cards.length > 0) {
-        setCardMode('saved');
-        const def = cards.find((c) => c.is_default) || cards[0];
-        setSelectedCardId(def.id);
-      } else {
-        setCardMode('new');
-        setSelectedCardId('');
-      }
+    if (cards.length > 0) {
+      setCardMode('saved');
+      const def = cards.find((c) => c.is_default) || cards[0];
+      setSelectedCardId(def.id);
+    } else {
+      setCardMode('new');
+      setSelectedCardId('');
     }
-  }, [isOpen, cards]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, enrollment?.id]);
 
   if (!isOpen || !enrollment) return null;
 
@@ -189,8 +189,8 @@ export default function PaymentModal({ isOpen, enrollment, cards = [], onClose, 
 
   return (
     <>
-      <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/75 backdrop-blur-sm p-3 animate-fadeIn">
-        <div className="w-full max-w-md max-h-[90vh] flex flex-col bg-slate-900 border border-slate-700/80 rounded-2xl shadow-2xl overflow-hidden text-slate-100">
+      <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/75 backdrop-blur-sm p-3 overflow-y-auto animate-fadeIn">
+        <div className="w-full max-w-md max-h-[90vh] my-auto flex flex-col bg-slate-900 border border-slate-700/80 rounded-2xl shadow-2xl overflow-hidden text-slate-100">
           {/* Header */}
           <div className="flex items-center justify-between px-5 py-3 bg-slate-950/70 border-b border-slate-800 shrink-0">
             <div className="flex items-center gap-2">
@@ -226,7 +226,7 @@ export default function PaymentModal({ isOpen, enrollment, cards = [], onClose, 
             </div>
           </div>
 
-          <div className="p-4 sm:p-5 overflow-y-auto">
+          <div className="p-4 sm:p-5 overflow-y-auto flex-1 min-h-0">
             {error && (
               <div className="mb-3 p-2.5 rounded-xl bg-red-950/60 border border-red-800/70 text-red-200 text-xs flex items-start gap-2">
                 <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
